@@ -7,9 +7,10 @@ BRAND = Path(__file__).parent / "static" / "brand"
 
 st.set_page_config(page_title="Treasury Integration Workbench", page_icon=str(BRAND / "mark.png"), layout="wide")
 
-from views.theme import footer, inject_css  # noqa: E402
+from views.theme import embed_redirect, footer, inject_css  # noqa: E402
 
 inject_css()
+embed_redirect()
 st.logo(str(BRAND / "wordmark.png"), icon_image=str(BRAND / "mark.png"), size="large")
 
 from views.common import sidebar  # noqa: E402

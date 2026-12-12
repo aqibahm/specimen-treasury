@@ -124,6 +124,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--sand) !importan
 @media (max-width: 560px) { .rail { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .rail::after { animation: none; } * { transition: none !important; } }
 
+/* the zero-height redirect component takes no space */
+[data-testid="stElementContainer"]:has(> iframe[height="0"]), .element-container:has(> iframe[height="0"]),
+[data-testid="stElementContainer"]:has(iframe[title="st.iframe"][height="0"]) { display: none; }
+
 /* ---------- credit and disclaimer ---------- */
 .twb-foot { margin-top: 4.5rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
 .twb-foot-by { font-family: "Libertinus Serif", Georgia, serif; font-size: 1.02rem; color: var(--ink); margin: 0 0 .45rem; }
@@ -208,6 +212,45 @@ DISCLAIMER = (
 def footer() -> None:
     st.html(f'<footer class="twb-foot" role="contentinfo"><div class="twb-foot-by">Designed and built by {CREATOR}</div>'
             f'<p>{escape(DISCLAIMER)}</p></footer>')
+
+
+EMBED_REDIRECT_JS = """
+<script>
+/* On Streamlit Community Cloud, reopen the app in its official embed view (?embed=true), which drops the hosting
+   toolbar (GitHub and Fork buttons). Never runs on localhost, and gives up rather than loop.
+   Components run in a sandbox that cannot navigate, so the redirect runs in the app page instead. */
+(function () {
+  var HOSTS = /%HOSTS%/;
+  var app;
+  try { app = window.parent; void app.document; } catch (e) { return; }
+  if (!HOSTS.test(app.location.hostname)) return;
+  var code = "(" + function (stamp) {
+    try {
+      var top = window.top, url = new URL(top.location.href);
+      if (url.searchParams.get("embed") === "true") return;
+      var last = +sessionStorage.getItem(stamp) || 0;            // a redirect seconds ago did not stick: stop
+      if (Date.now() - last < 15000) return;
+      sessionStorage.setItem(stamp, String(Date.now()));
+      url.searchParams.set("embed", "true");
+      top.location.replace(url.toString());
+    } catch (e) { /* the hosting page is cross-origin or forbids it: leave the view as it is */ }
+  }.toString() + ")('twb-embed-redirect');";
+  var s = app.document.createElement("script");
+  s.textContent = code;
+  app.document.head.appendChild(s);
+})();
+</script>"""
+
+
+def embed_redirect() -> None:
+    """Send visitors who open the plain *.streamlit.app address to the embed view."""
+    import os
+
+    import streamlit.components.v1 as components
+    hosts = r"\.streamlit\.app$"
+    if os.environ.get("TWB_EMBED_REDIRECT_TEST"):      # local test hook: treat localhost like Community Cloud
+        hosts = r"^localhost$|\.streamlit\.app$"
+    components.html(EMBED_REDIRECT_JS.replace("%HOSTS%", hosts), height=0)
 
 
 def inject_css() -> None:
