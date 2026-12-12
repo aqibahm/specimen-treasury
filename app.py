@@ -5,7 +5,7 @@ import streamlit as st
 
 BRAND = Path(__file__).parent / "static" / "brand"
 
-st.set_page_config(page_title="Treasury Integration Workbench", page_icon=str(BRAND / "mark.png"), layout="wide")
+st.set_page_config(page_title="Specimen Treasury", page_icon=str(BRAND / "mark.png"), layout="wide")
 
 from views.theme import embed_redirect, footer, inject_css  # noqa: E402
 

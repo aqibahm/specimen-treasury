@@ -80,3 +80,10 @@ The interface uses the white paper's typography: Libertinus Serif for headings a
 formats, self-hosted from `static/fonts` (both under the SIL Open Font License, included alongside). Colours,
 type sizes and fonts are set in `.streamlit/config.toml`; the stylesheet, page header, the treasury-day rail and
 the architecture schematic live in `views/theme.py`.
+
+## Hosting on Streamlit Community Cloud
+
+Share the embed address (`https://<subdomain>.streamlit.app/?embed=true`), which hides Community Cloud's toolbar
+(GitHub and Fork buttons). Visitors who open the plain address are moved to the embed view automatically by
+`embed_redirect()` in `views/theme.py`; it never runs on localhost. To try it locally, start the app with
+`TWB_EMBED_REDIRECT_TEST=1 streamlit run app.py`.
