@@ -1,0 +1,9 @@
+[project]
+name = "treasury-integration-workbench"
+version = "1.0.0"
+description = "Reference implementation of ERP–TMS–bank integration for a multi-entity Saudi group (Streamlit demo)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

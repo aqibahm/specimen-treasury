@@ -1,0 +1,1021 @@
+% Treasury Integration Workbench — technical white paper
+% Compile with: latexmk -xelatex twb_whitepaper.tex
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- fonts & language
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{LibertinusSerif}[Path=fonts/, Extension=.otf, UprightFont=*-Regular, ItalicFont=*-Italic,
+  BoldFont=*-Semibold, BoldItalicFont=*-SemiboldItalic, Numbers={OldStyle,Proportional}]
+\newfontfamily\liningserif{LibertinusSerif}[Path=fonts/, Extension=.otf, UprightFont=*-Regular,
+  ItalicFont=*-Italic, BoldFont=*-Semibold, Numbers={Lining,Tabular}]
+\setsansfont{LibertinusSans}[Path=fonts/, Extension=.otf, UprightFont=*-Regular, ItalicFont=*-Italic,
+  BoldFont=*-Bold, Numbers=Lining]
+\setmonofont{JetBrainsMono}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, Scale=0.82]
+\setmathfont{LibertinusMath-Regular.otf}[Path=fonts/]
+\newfontfamily\displayfont{LibertinusSerifDisplay-Regular.otf}[Path=fonts/, Numbers=Lining]
+
+% ---------------------------------------------------------------- page & type
+\usepackage[a4paper, top=27mm, bottom=30mm, inner=30mm, outer=30mm, headsep=10mm, headheight=14pt, footskip=14mm]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\definecolor{navy}{HTML}{1F4E79}
+\definecolor{ink}{HTML}{1E2A33}
+\definecolor{sand}{HTML}{C8A96A}
+\definecolor{sandlight}{HTML}{F7F3EA}
+\definecolor{rule}{HTML}{C9D3DF}
+\definecolor{slate}{HTML}{5A6472}
+\definecolor{okgreen}{HTML}{2E7D57}
+\definecolor{warnred}{HTML}{B03A2E}
+\color{ink}
+\linespread{1.08}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1.2em}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt, leftmargin=1.4em}
+\usepackage[font={small,sf}, labelfont={bf,color=navy}, labelsep=period, justification=raggedright,
+  singlelinecheck=false, skip=6pt]{caption}
+\usepackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4, detect-all}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc, shapes.geometric}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Treasury Integration Workbench: a reference implementation of ERP-TMS-bank integration},
+  pdfauthor={Aqib Ahmed}, pdfsubject={Technical white paper}, pdfcreator={}, pdfproducer={}}
+\usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{14pt}\makeatother
+
+% ---------------------------------------------------------------- headings
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\makebox[2.2em][l]{\thesection}}{0pt}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{ink}}{\makebox[2.6em][l]{\thesubsection}}{0pt}{}
+\titleformat{\paragraph}[runin]{\sffamily\bfseries\color{navy}}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{24pt}{10pt}
+\titlespacing*{\subsection}{0pt}{16pt}{6pt}
+\titlespacing*{\paragraph}{0pt}{8pt}{0.6em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\footnotesize\color{slate}Treasury Integration Workbench}
+\fancyhead[R]{\sffamily\footnotesize\color{slate}\nouppercase{\leftmark}}
+\fancyfoot[C]{\sffamily\footnotesize\color{slate}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\sffamily\footnotesize\color{slate}\thepage}}
+
+% ---------------------------------------------------------------- tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\tablefont}{\liningserif\small}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\fmt}[1]{\textsf{#1}}
+
+% ---------------------------------------------------------------- listings
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+  backgroundcolor=\color{sandlight}, frame=l, framerule=1.2pt, rulecolor=\color{sand},
+  xleftmargin=8pt, framexleftmargin=6pt, aboveskip=8pt, belowskip=6pt, showstringspaces=false,
+  numbers=none, breaklines=true, tabsize=2, upquote=true}
+\lstdefinelanguage{XMLx}{morestring=[b]", moredelim=[s][\color{navy}]{<}{>}, morecomment=[s]{<?}{?>}}
+\lstdefinestyle{xml}{style=base, language=XMLx, commentstyle=\color{slate}}
+\lstdefinestyle{mt}{style=base, moredelim=[is][\color{navy}\bfseries]{|}{|}}
+\lstdefinestyle{py}{style=base, language=Python, keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{slate}\itshape, stringstyle=\color{okgreen!80!black}}
+
+% ---------------------------------------------------------------- callouts
+\newcommand{\keyidea}[2]{%
+  \par\smallskip\noindent\begin{tikzpicture}
+  \node[fill=sandlight, draw=none, inner sep=8pt, text width=\linewidth-16pt, align=left]
+  (b) {\sffamily\small\textbf{\color{navy}#1}\quad #2};
+  \draw[sand, line width=1.4pt] (b.north west) -- (b.south west);
+  \end{tikzpicture}\par\smallskip}
+
+\tikzset{
+  box/.style={draw=navy, rounded corners=3pt, fill=white, align=center, font=\sffamily\footnotesize,
+              inner sep=4pt, minimum height=8mm},
+  hub/.style={box, fill=sandlight},
+  ext/.style={box, draw=slate},
+  flow/.style={-{Stealth[length=2.2mm]}, draw=slate, line width=0.6pt},
+  lbl/.style={font=\sffamily\scriptsize, text=slate, fill=white, inner sep=1pt},
+}
+
+\begin{document}
+
+% ================================================================= TITLE PAGE
+\pagenumbering{roman}
+\begin{titlepage}
+\thispagestyle{empty}
+\setlength{\parindent}{0pt}
+\newgeometry{top=34mm, bottom=28mm, inner=30mm, outer=30mm}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[navy] (current page.north west) rectangle ([yshift=-9mm]current page.north east);
+  \fill[sand] ([yshift=-9mm]current page.north west) rectangle ([yshift=-10.2mm]current page.north east);
+\end{tikzpicture}
+
+{\sffamily\small\color{slate}\addfontfeatures{LetterSpace=8}TECHNICAL WHITE PAPER\par}
+\vspace{14mm}
+{\displayfont\fontsize{38}{42}\selectfont\color{navy}Treasury\\[2pt] Integration Workbench\par}
+\vspace{8mm}
+{\Large\itshape A reference implementation of ERP–TMS–bank integration\\ for a multi-entity Saudi group\par}
+\vspace{10mm}
+{\color{sand}\rule{38mm}{1.2pt}}
+\vspace{10mm}
+
+\begin{minipage}[t]{0.62\textwidth}
+\small
+This paper documents a working Streamlit application and Python library that model the integration
+responsibilities of a treasury management system such as Kyriba: bank statements in SWIFT \fmt{MT940} and
+ISO 20022 \fmt{camt.053}; a controlled payment factory that validates an ERP payment run, screens and
+risk-scores it, routes it through approvals with segregation of duties, and generates \fmt{pain.001}; bank
+status through \fmt{pain.002}; rule-based reconciliation with a balanced general-ledger interface; a 13-week
+cash forecast; and FX exposure, hedge coverage and mark-to-market. Each design decision is tied to the
+requirement it serves, and each control is exercised by planted data and an automated test.
+\end{minipage}
+
+\vfill
+{\sffamily
+\begin{tabular}{@{}l@{\hspace{10mm}}l@{}}
+\color{slate}Author & Aqib Ahmed \\
+\color{slate}Date & December 2026 \\
+\color{slate}Version & 1.0 \\
+\color{slate}Artefacts & Streamlit application · Python package \code{twb} · 16 automated tests \\
+\end{tabular}\par}
+\vspace{8mm}
+{\footnotesize\color{slate} All organisations, banks, BICs, people and amounts in this paper and in the
+application are fictional and synthetic. Names such as Specimen Group and Test Bank Alpha are deliberate
+placeholders, and every BIC uses SWIFT's test-code format, so none belongs to a live institution. The work is independent and is not affiliated with, endorsed by, or
+derived from any vendor's software. Market data is illustrative.\par}
+\restoregeometry
+\end{titlepage}
+
+% ================================================================= CONTENTS
+\pagestyle{plain}
+{\hypersetup{linkcolor=ink}
+\renewcommand{\contentsname}{\sffamily\color{navy}Contents}
+\setcounter{tocdepth}{2}
+{\small\linespread{0.93}\selectfont\tableofcontents}}
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+% ================================================================= 1
+\section{Introduction}
+
+\subsection{Purpose}
+A treasury management system (TMS) implementation succeeds or fails at its seams: where the ERP hands over
+payments, where banks return statements and statuses, and where the TMS hands accounting back. Those seams are
+the territory of the techno-functional business analyst. This paper and its accompanying application
+demonstrate that work end to end — not as slides, but as running, tested software whose every rule can be
+inspected.
+
+The application, the \emph{Treasury Integration Workbench}, is deliberately scoped as a reference
+implementation of integration and control logic. It is not a TMS and does not imitate any vendor's
+product. It models the responsibilities that a hub such as Kyriba takes on in a multi-entity group, so that the
+design questions an implementation raises — formats, mappings, validations, approvals, reconciliation rules,
+accounting, and controls — can be answered concretely.
+
+\subsection{The scenario}
+The fictional \emph{Specimen Group} is a Riyadh-based group with five legal entities,
+five banks and twelve accounts in five currencies (Table~\ref{tab:refdata}). It has the profile that makes a
+TMS valuable: an EPC contracting business with lumpy milestone receipts and large equipment imports, a
+lender-controlled project company, and foreign subsidiaries on different ERPs. The application simulates
+one business day, Thursday 10 December 2026. Yesterday's statements have arrived in two formats; today's SAP
+payment run of 25 payments waits in the payment factory. Ten data-quality and control problems are planted on
+purpose (Section~\ref{sec:results}).
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Reference data of the fictional group. Bank formats and channels are chosen to exercise every path.}
+\label{tab:refdata}
+\begin{tabularx}{\textwidth}{@{}L{25mm}L{36mm}Y L{14mm}@{}}
+\toprule
+\textsf{Entity} & \textsf{Role} & \textsf{Banks (channel · statement format)} & \textsf{ERP}\\
+\midrule
+SPC-HQ  & Holding, group header & Test Bank Alpha (SWIFT · camt.053); Test Bank Beta (H2H · MT940) & S/4HANA\\
+SPC-EPC & Contracting (SAR, USD, EUR) & Test Bank Alpha; Test Bank Beta (payroll); Test Bank Gamma (API · camt.053) & S/4HANA\\
+SPC-PV  & Solar project SPV & Test Bank Gamma (lender-controlled account) & S/4HANA\\
+SPC-MAR & Marine fabrication, UAE (AED, USD) & Test Bank Delta (SWIFT · MT940) & Oracle Fusion\\
+SPC-SUB & Subsea, UK (GBP) & Test Bank Epsilon (SWIFT · camt.053) & Dynamics 365\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{From AS-IS to TO-BE}
+Table~\ref{tab:asis} frames the implementation as a business analyst would present it to a steering
+committee: the current pain, the target process, and where the workbench demonstrates it.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{AS-IS and TO-BE by treasury process.}
+\label{tab:asis}
+\begin{tabularx}{\textwidth}{@{}L{27mm}YY L{20mm}@{}}
+\toprule
+\textsf{Process} & \textsf{AS-IS (typical starting point)} & \textsf{TO-BE (demonstrated)} & \textsf{Section}\\
+\midrule
+Cash visibility & Bank portals and spreadsheets, one bank at a time & Automated MT940/camt.053 import, validation, group position in SAR & \ref{sec:stmt}, \ref{sec:cash}\\
+Payments & Released in bank portals; approvals by e-mail & ERP file into a payment factory with controls, approvals and pain.001 & \ref{sec:pay}, \ref{sec:iso}\\
+Bank status & Phone calls and portal checks & pain.002 statuses tracked and returned to the ERP & \ref{sec:iso}\\
+Reconciliation & Manual ticking of statement lines & Five-rule cascade, exception queue, journals to the ERP & \ref{sec:recon}\\
+Forecasting & Subsidiary spreadsheets e-mailed weekly & 13-week direct forecast with stress testing and accuracy tracking & \ref{sec:risk}\\
+FX risk & Exposures unknown until payment date & Exposure by month versus policy hedge ratios; MtM & \ref{sec:risk}\\
+Governance & Controls embedded in people & Control matrix, SoD, audit trail, traceability to tests & \ref{sec:controls}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Requirements coverage}
+The role this work supports asks for business analysis and implementation across treasury operations, cash
+management, liquidity forecasting, payment processing and financial risk; requirement documents and
+functional specifications; ERP and bank integration through APIs, SWIFT, SFTP and standard formats; and
+delivery through configuration validation, data migration, testing and go-live. Table~\ref{tab:coverage}
+maps each to concrete evidence in the workbench.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{How each technical requirement is evidenced.}
+\label{tab:coverage}
+\begin{tabularx}{\textwidth}{@{}L{44mm}Y@{}}
+\toprule
+\textsf{Requirement} & \textsf{Evidence in the workbench}\\
+\midrule
+Requirements, AS-IS/TO-BE, functional design & Table~\ref{tab:asis}; interface catalogue (Appendix~\ref{app:if}); requirements traceability to tests (Table~\ref{tab:rtm}); flow-code design (Table~\ref{tab:flow})\\
+Treasury operations and cash management & Statement import and validation; categorisation; cash position with minimum balances, trapped cash and sweep/funding proposals\\
+Liquidity forecasting & 13-week direct forecast, stress sliders, forecast-versus-actual accuracy\\
+Payment processing & Ten validation rules, screening, risk scoring, approval tiers, SoD, cut-offs and calendars\\
+Financial risk management & Interest-rate-parity forwards, hedge coverage against policy, MtM, deal-confirmation control\\
+ERP integration (SAP/Oracle) & Payment-run intake, status return, GL interface file with balanced journals\\
+Bank connectivity and formats & SWIFT, host-to-host and API channels; MT940, camt.053, pain.001 (.03 and .09), pain.002, MT101\\
+Integration mappings and interface specs & MT940$\to$camt.053 and MT101$\to$pain.001 mappings; version differences; structural lint\\
+Configuration validation and data migration & Referential-data validation (IBAN mod-97, BIC, account master); statement integrity checks\\
+SIT, UAT, defects, sign-off & 16 automated tests as integration tests; planted defects as UAT scenarios (Table~\ref{tab:uat})\\
+Deployment and post-go-live & KPIs used in hypercare: statement receipt, auto-reconciliation, STP and rejection rates\\
+Controls and governance & Control matrix (Table~\ref{tab:controls}), access matrix, audit trail\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================= 2
+\section{Architecture}
+
+\subsection{System context}
+Figure~\ref{fig:context} shows the target architecture. ERPs submit payments and receive statuses and
+journals through middleware; the hub validates, approves, formats and transmits; banks return statuses and
+statements over three channel types. The workbench implements the hub and simulates the outer systems.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 9mm]
+  % ERPs
+  \node[ext] (sap) {SAP S/4HANA\\[-1pt]\scriptsize AP run (F110)};
+  \node[ext, below=of sap] (ora) {Oracle Fusion};
+  \node[ext, below=of ora] (d365) {Dynamics 365};
+  \node[box, right=12mm of ora, minimum height=26mm, text width=17mm] (mw) {Middleware\\[-1pt]\scriptsize SFTP / API};
+  % hub
+  \node[hub, right=14mm of mw, yshift=12mm, text width=30mm] (pf) {\textbf{Payment factory}\\[-1pt]\scriptsize validate · screen · approve};
+  \node[hub, below=6mm of pf, text width=30mm] (cm) {\textbf{Cash management}\\[-1pt]\scriptsize import · position};
+  \node[hub, below=4mm of cm, text width=30mm] (rc) {\textbf{Reconciliation}\\[-1pt]\scriptsize cascade · GL interface};
+  \node[hub, below=4mm of rc, text width=30mm] (fx) {\textbf{Forecast \& FX risk}};
+  \begin{scope}[on background layer]
+    \node[draw=navy, rounded corners=5pt, fill=sandlight!40, inner sep=5pt, fit=(pf)(fx),
+          label={[font=\sffamily\scriptsize\bfseries, text=navy]above:Treasury hub (workbench)}] (hub) {};
+  \end{scope}
+  % banks
+  \node[ext, right=22mm of pf] (sw) {SWIFT\\[-1pt]\scriptsize FIN / FileAct};
+  \node[ext, below=of sw] (h2h) {Host-to-host\\[-1pt]\scriptsize SFTP · PGP};
+  \node[ext, below=of h2h] (api) {Bank API\\[-1pt]\scriptsize REST · OAuth 2.0};
+  \begin{scope}[on background layer]
+    \node[draw=rule, rounded corners=5pt, inner sep=4pt, fit=(sw)(api),
+          label={[font=\sffamily\scriptsize\bfseries, text=slate]above:Banks}] {};
+    \node[draw=rule, rounded corners=5pt, inner sep=4pt, fit=(sap)(d365),
+          label={[font=\sffamily\scriptsize\bfseries, text=slate]above:ERPs}] {};
+  \end{scope}
+  \draw[flow] (sap.east) -- (mw.west |- sap.east);
+  \draw[flow] (ora) -- (mw);
+  \draw[flow] (d365.east) -- (mw.west |- d365.east);
+  \draw[flow] (mw.east |- pf.west) -- node[lbl, above]{payments} (pf.west);
+  \draw[flow, dashed] (rc.west) -- node[lbl, below]{journals} (mw.east |- rc.west);
+  \draw[flow] ([yshift=2mm]pf.east) -- node[lbl, above]{pain.001} ([yshift=2mm]pf.east -| sw.west);
+  \draw[flow, dashed] ([yshift=-2.5mm]pf.east -| sw.west) -- node[lbl, below]{pain.002} ([yshift=-2.5mm]pf.east);
+  \draw[flow] (h2h.west) -- node[lbl, above, pos=0.42]{camt.053 / MT940} (h2h.west -| cm.east);
+  \draw[flow] (api.west) -- (cm.south east);
+\end{tikzpicture}}
+\caption{System context. Solid arrows carry instructions and statements; dashed arrows carry feedback (status
+and accounting).}
+\label{fig:context}
+\end{figure}
+
+\subsection{A canonical data model}
+The central design decision is that \emph{no business logic operates on a bank format}. Every inbound file is
+parsed into a small canonical model and every outbound file is generated from it (Table~\ref{tab:model}).
+Adding a bank, a format version or a channel therefore touches one adapter, not the controls, the
+reconciliation or the accounting. The same principle explains why a TMS's format library is so valuable: it is
+a catalogue of adapters around a stable core.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Canonical objects (module \code{twb.models}).}
+\label{tab:model}
+\begin{tabularx}{\textwidth}{@{}L{28mm}Y L{40mm}@{}}
+\toprule
+\textsf{Object} & \textsf{Meaning} & \textsf{Produced / consumed by}\\
+\midrule
+\code{Statement} & Account, sequence, date, opening and closing balances, entries & MT940, camt.053\\
+\code{Entry} & One booked movement: dates, amount, direction, bank reference, bank transaction code, EndToEndId, counterparty, remittance & Categorisation, reconciliation, GL\\
+\code{Payment} & An instruction from the ERP or treasury, with findings, risk, approvals and bank status & Controls, pain.001, MT101, pain.002\\
+\code{Beneficiary} & Payee master data, including structured address and change history & Controls, screening, formats\\
+\code{ExpectedItem} & Something treasury expects to see on a statement: a sent payment, an AR invoice, a deal leg & Reconciliation\\
+\code{Deal} & A hedge (conventional or wa'd-based forward) & FX coverage and MtM\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Static and transactional data}
+Implementations distinguish referential data — set up once, governed, and loaded through a referential
+workbook — from transactional data that flows daily. In the workbench, \code{twb.refdata} holds entities,
+banks, accounts (with valid IBANs), users and roles, the approval matrix, policy parameters and flow codes.
+The flow-code list (Table~\ref{tab:flow}) is the single most consequential design artefact: it drives the cash
+position layout, forecast buckets, reconciliation defaults and GL postings.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Group-wide flow codes and their GL mapping.}
+\label{tab:flow}
+\begin{tabularx}{\textwidth}{@{}L{36mm}YL{30mm}r@{}}
+\toprule
+\textsf{Code} & \textsf{Name} & \textsf{Forecast bucket} & \textsf{GL}\\
+\midrule
+REC-CUST / REC-ADV & Customer milestones; advance payments & Receipts & 118000\\
+PAY-SUPP / PAY-SUBC & Supplier and subcontractor payments & Operating payments & 119000\\
+PAY-PAYR & Payroll (Wage Protection System) & Payroll & 119000\\
+PAY-GOV & Government, tax and social insurance & Tax \& government & 119000\\
+BNK-FEE / BNK-PRF & Bank charges; profit or interest received & Charges; finance income & 681000/711000\\
+IC-SWEEP & Sweeps, funding, own-account transfers & Intercompany & 150000\\
+TRS-FX / TRS-DEP & FX settlements; deposits & FX; investments & 119500/103000\\
+FIN-DEBT & Debt service & Debt service & 250000\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Code organisation and engineering choices}
+The core library has no user-interface dependency; the Streamlit views are thin. The synthetic scenario is
+deterministic, so every run — and every test — reproduces the same day. Table~\ref{tab:modules} summarises
+the modules.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Modules of the \code{twb} package.}
+\label{tab:modules}
+\begin{tabularx}{\textwidth}{@{}L{38mm}Y@{}}
+\toprule
+\textsf{Module} & \textsf{Responsibility}\\
+\midrule
+\code{mt940}, \code{camt053} & Statement writers and version-tolerant parsers into the canonical model\\
+\code{statement\_checks} & Balance equation, sequence continuity, currency and account-master checks\\
+\code{pain001}, \code{mt101} & Payment file generation (.03 and .09) and a structural lint; MT101 for legacy channels\\
+\code{banksim} & Deterministic bank: pain.002 with ACSP, ACCP or RJCT and reason codes; books executed debits\\
+\code{controls} & Validation rules, name normalisation and screening, risk scoring, approvals and SoD\\
+\code{bizcal} & Weekends (Friday–Saturday in KSA), holidays, cut-offs and value-date rolling\\
+\code{recon}, \code{accounting} & Categorisation, five-rule reconciliation cascade, GL journals\\
+\code{cashpos}, \code{forecast}, \code{fx} & Cash position and proposals; 13-week forecast; forwards, coverage, MtM\\
+\code{engine} & Orchestrates the day and records the audit trail\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================= 3
+\section{Bank statements}\label{sec:stmt}
+
+\subsection{Two formats, one model}
+Three banks send ISO 20022 \fmt{camt.053}; two send SWIFT \fmt{MT940}. The MT940 excerpt below, received from
+the fictional Test Bank Delta (UAE), illustrates the difference in information density: balances and amounts are
+precise, but who paid and why is free text in field \code{:86:}, and the bank does not return the
+EndToEndId.
+
+\begin{lstlisting}[style=mt]
+|:20:|MAR-DELT261209
+|:25:|AE119010000000000400101
+|:28C:|00364/001
+|:60F:|C261209AED5300000,00
+|:61:|2612091209D118250,00NTRFNONREF//FT25312337
+|:86:|TRF TO MARINE COATINGS SUPPLIER UAE INV-SMC-3361
+|:61:|2612091209C1480000,00NTRFNONREF//FT25356838
+|:86:|INWARD TT OFFSHORE OPERATOR CLIENT SERVICES INV-MAR-2026-221
+|:61:|2612091209D22000,00NTRFNONREF//FT25382238
+|:86:|TRF TO LISTED TEST ENTITY FOUR SERVICES
+|:62F:|C261209AED6324870,00
+\end{lstlisting}
+
+The parser handles multi-statement files, \code{:60M:}/\code{:62M:} intermediate balances, reversal marks
+(\code{RC}, \code{RD}), optional entry dates and supplementary \code{/EREF/} references. The camt.053 parser
+navigates by local element name, so versions \code{.001.02} to \code{.001.08} are read by the same code.
+Table~\ref{tab:mt940camt} gives the mapping, which also drives the MT940-to-camt.053 converter in the
+application's Format lab.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{MT940 to camt.053 mapping.}
+\label{tab:mt940camt}
+\begin{tabularx}{\textwidth}{@{}L{34mm}L{58mm}Y@{}}
+\toprule
+\textsf{MT940} & \textsf{camt.053} & \textsf{Note}\\
+\midrule
+\code{:25:} & \code{Stmt/Acct/Id/IBAN} & Account\\
+\code{:28C:} & \code{Stmt/ElctrncSeqNb} & Gaps reveal missing statements\\
+\code{:60F:}, \code{:62F:}, \code{:64:} & \code{Bal} with \code{Tp} = \code{OPBD}, \code{CLBD}, \code{CLAV} & Opening, closing booked, closing available\\
+\code{:61:} & \code{Ntry} & Value and booking dates, amount, direction, bank reference\\
+\code{:61:} type (e.g.\ \code{NTRF}) & \code{BkTxCd/Domn/Fmly/SubFmlyCd} & Structured only in camt\\
+\code{:61:} customer reference & \code{TxDtls/Refs/EndToEndId} & The reconciliation key\\
+\code{:86:} & \code{RltdPties}, \code{RmtInf}, \code{AddtlNtryInf} & Free text becomes structured\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Trust before use}
+A statement is not trusted until it passes integrity checks. For a statement with opening balance $B_0$,
+closing balance $B_1$ and entries $(a_i, d_i)$ with amount $a_i>0$ and direction $d_i\in\{+1,-1\}$:
+\begin{equation}
+  \Bigl|\,B_0 + \sum_{i} d_i\,a_i - B_1\,\Bigr| < 0.005 .
+\end{equation}
+Failure rejects the import: posting an inconsistent statement would corrupt the cash position and every
+reconciliation downstream. Sequence numbers must increase by exactly one per account; a gap is a warning to
+request the missing statements, a repeat is a duplicate and is rejected. Currency must match the account and
+the account must exist in the bank account master.
+
+In the scenario, eleven of twelve statements are accepted. Test Bank Beta (Saudi, Islamic)'s statement for the HQ deposit
+account arrives as sequence 317 after 314, so it is accepted with a warning to request 315 and 316. Test Bank
+Delta's USD statement is rejected because its closing balance is USD 2,500 away from what its
+own entries imply (Figure~\ref{fig:stmt}); the cash position flags that account as unreported and proposes
+chasing the bank rather than trusting a number.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/statements.jpg}
+\caption{Statement import log: one sequence gap (warning) and one balance failure (rejected).}
+\label{fig:stmt}
+\end{figure}
+
+\subsection{Categorisation}
+Every accepted line receives a flow code. camt.053 lines are categorised first by their structured bank
+transaction code — for example \code{ACMT/MDOP/CHRG} for charges, \code{CAMT/ACCB/ZABA} for zero-balancing
+sweeps, \code{LDAS/*/INTR} for profit and interest, \code{FORX/*/*} for FX. MT940 lines carry no such
+structure, so the rules fall back to the \code{:61:} transaction type (\code{NCHG}, \code{NINT}) and then to
+narrative patterns. The difference is not academic: it is one of the practical arguments for moving banks from
+MT940 to camt.053 during an implementation.
+
+% ================================================================= 4
+\section{Cash position and liquidity structuring}\label{sec:cash}
+For each account $k$, today's projected position is
+\begin{equation}
+  P_k = B^{\text{prior}}_{1,k} + I_k - O^{\text{released}}_k - O^{\text{pending}}_k ,
+  \qquad H_k = P_k - M_k ,
+\end{equation}
+where $I_k$ are receipts expected today, $O_k$ the payments released or awaiting approval for today's value
+date, $M_k$ the account's minimum balance and $H_k$ its headroom. The group view converts each $P_k$ into SAR.
+
+Proposals follow explicit rules: fund a deficit from the entity's header account (otherwise an intercompany
+loan from the group header); sweep large surpluses from Saudi entity headers to the group header while keeping
+a buffer; never move cash out of the project SPV, whose distributions need lender consent; and chase banks
+where no valid statement exists. In the scenario, the payroll account cannot cover the SAR 4.81 million WPS
+payroll after yesterday's subcontractor payments. The rule proposes an intra-entity book transfer of SAR 649,000
+from the operating account; executing it is logged in the audit trail and the transfer appears on the
+next statement, where it reconciles automatically. The EUR import account has no same-currency header, so the
+proposal is to buy EUR or delay the payment — advice the treasurer ignores in the demonstration, and the bank
+duly rejects the payment for insufficient funds (\code{AM04}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/cash.jpg}
+\caption{Cash position by account and entity in SAR, with SAR 16.4 million identified as trapped in the SPV.}
+\label{fig:cash}
+\end{figure}
+
+% ================================================================= 5
+\section{The payment factory}\label{sec:pay}
+
+\subsection{Lifecycle}
+A payment moves through the states in Figure~\ref{fig:life}. Validation may block it (hard errors) or place it
+on compliance hold (screening); otherwise it waits for approval. Approved payments are formatted per bank and
+transmitted. The bank's pain.002 either accepts it — for settlement today (\code{ACSP}) or warehoused for a
+future value date (\code{ACCP}) — or rejects it with a reason code. Execution is confirmed only when the debit
+appears on the statement and reconciles.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm and 9mm, st/.style={box, text width=25mm}]
+  \node[st] (imp) {Imported\\[-1pt]\scriptsize ERP run};
+  \node[st, right=of imp] (val) {Validated\\[-1pt]\scriptsize R01–R10};
+  \node[st, right=of val, fill=sandlight] (pen) {Pending approval\\[-1pt]\scriptsize tiers · SoD};
+  \node[st, right=of pen] (app) {Approved};
+  \node[st, below=10mm of app] (sent) {Sent\\[-1pt]\scriptsize pain.001};
+  \node[st, left=16mm of sent, draw=okgreen] (exe) {Executed\\[-1pt]\scriptsize reconciled};
+  \node[st, below=8mm of sent, draw=warnred] (rej) {Rejected by bank\\[-1pt]\scriptsize AC01 · AC04 · AM04};
+  \node[st, below=10mm of val, draw=warnred] (blk) {Blocked\\[-1pt]\scriptsize R01–R05};
+  \node[st, below=4mm of blk, draw=Plum] (hold) {Compliance hold\\[-1pt]\scriptsize R08};
+  \draw[flow] (imp) -- (val); \draw[flow] (val) -- (pen); \draw[flow] (pen) -- (app);
+  \draw[flow] (app) -- node[lbl, right]{transmit} (sent);
+  \draw[flow] (sent) -- node[lbl, above=1pt]{ACSP/ACCP} (exe);
+  \draw[flow] (sent) -- node[lbl, right]{RJCT} (rej);
+  \draw[flow] (val) -- (blk);
+  \draw[flow] (val.south west) to[bend right=30] (hold.west);
+\end{tikzpicture}
+\caption{Payment lifecycle as implemented in \code{twb.controls} and \code{twb.engine}.}
+\label{fig:life}
+\end{figure}
+
+\subsection{Validation rules}
+Ten rules run before any human sees the run (Table~\ref{tab:rules}). Errors block; holds stop the payment
+pending compliance review; risk findings add approval requirements; warnings inform. The rules encode what
+banks would otherwise reject later and more expensively.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Pre-release validation rules.}
+\label{tab:rules}
+\begin{tabularx}{\textwidth}{@{}l L{16mm} Y@{}}
+\toprule
+\textsf{Rule} & \textsf{Severity} & \textsf{Check and rationale}\\
+\midrule
+R01 & Error & Beneficiary IBAN structure and ISO 13616 mod-97 check digits\\
+R02 & Error & Beneficiary bank BIC format\\
+R03 & Error & Cross-border creditor must carry structured town and country (SWIFT CBPR+, from 14 November 2026)\\
+R04 & Error & Duplicate: same beneficiary, amount and invoice within the run or already paid\\
+R05 & Error & Debit account exists, belongs to the paying entity and matches the payment currency\\
+R06 & Info & Value date after cut-off times, KSA and currency calendars (Section~\ref{sec:valdate})\\
+R07 & Warning & Projected balance of the debit account after preceding payments\\
+R08 & Hold & Fuzzy name screening against a watch-list\\
+R09 & Risk & Explainable fraud score at or above threshold: extra approval by the Group Treasurer\\
+R10 & Warning & Supplier payment without an invoice reference\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Value dates, calendars and cut-offs}\label{sec:valdate}
+A value date must be a business day in the debit country and in the settlement country of the currency.
+Saudi Arabia's weekend is Friday–Saturday; the United States' is Saturday–Sunday. A USD payment requested for
+Friday 11 December 2026 therefore cannot settle on Sunday 13 December, a Saudi business day, and rolls to
+Monday 14 December, while a SAR payment requested for the same Friday settles on Sunday:
+\begin{equation*}
+  \operatorname{roll}(d, C) = \min\{\, d' \ge d : d' \text{ is a business day in every } c\in C \,\}.
+\end{equation*}
+Cut-offs move the date first: a cross-border instruction submitted after 13:00 Riyadh time moves to the next
+day before calendar rolling. SAR instant payments within the SAMA cap of SAR 20,000 are exempt from both.
+The test suite asserts both behaviours.
+
+\subsection{Screening and risk scoring}
+Names are normalised before comparison: upper-cased, punctuation removed, legal suffixes such as \emph{Co.},
+\emph{LLC}, \emph{FZE} and \emph{Ltd} stripped. Similarity is the larger of a sequence ratio and token Jaccard
+similarity. The beneficiary \emph{Listed Test Entity One FZ-E} normalises to the same string as the watch-list entry
+\emph{Listed Test Entity One FZE}, and its payment is placed on compliance hold. The same function lets
+reconciliation flag an unexplained debit to a watch-listed name as an escalation rather than a routine exception.
+
+Fraud risk is an additive, explainable score, because an approver must be able to see why a payment is
+unusual:
+\begin{equation*}
+\begin{aligned}
+  S ={}& 50\,\mathbb{1}[\text{bank details changed} < 7\text{ days}] + 30\,\mathbb{1}[\text{new beneficiary}]
+       + 20\,\mathbb{1}[\text{amount} > 3\bar{x}] \\
+     &+ 10\,\mathbb{1}[\text{first payment}] + 10\,\mathbb{1}[\text{urgent}] + 5\,\mathbb{1}[\text{round amount}],
+\end{aligned}
+\end{equation*}
+with $S \ge 50$ requiring an additional approval by the Group Treasurer.
+
+\subsection{Approvals and segregation of duties}
+Approval tiers follow the delegation of authority in SAR equivalent (Table~\ref{tab:matrix}). Segregation of
+duties is enforced by the system, not by trust: the creator of a payment cannot approve it; nobody approves
+twice; the person who changed a beneficiary's bank details cannot approve payments to that beneficiary; and
+users without approver roles — including the system administrator — cannot approve at all.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Approval matrix.}
+\label{tab:matrix}
+\begin{tabular}{@{}rcl@{}}
+\toprule
+\textsf{From (SAR)} & \textsf{Approvals} & \textsf{At least one of}\\
+\midrule
+0 & 1 & Treasury Analyst, Treasury Manager, Group Treasurer\\
+100,000 & 2 & Treasury Manager, Group Treasurer\\
+1,000,000 & 2 & Group Treasurer, Group CFO\\
+\multicolumn{3}{@{}l}{\footnotesize Risk score $\ge 50$: one additional approval, which must include the Group Treasurer.}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:sod} shows the control at work. Omar, a treasury analyst, changed Desert Logistics' bank
+details yesterday. The payment carries a risk score of 50 and needs the Group Treasurer; when Omar tries to
+approve it, the system refuses.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/sod.jpg}
+\caption{A segregation-of-duties refusal, captured from the running application.}
+\label{fig:sod}
+\end{figure}
+
+\subsection{Results against the planted problems}\label{sec:results}
+Table~\ref{tab:uat} reads as a UAT log: each planted problem is a scenario with an expected result, and every
+one is caught at the layer designed to catch it — some before release, some by the bank, some at import.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Planted problems as UAT scenarios.}
+\label{tab:uat}
+\begin{tabularx}{\textwidth}{@{}Y L{30mm} L{38mm}@{}}
+\toprule
+\textsf{Scenario} & \textsf{Caught by} & \textsf{Outcome}\\
+\midrule
+Beneficiary IBAN with corrupted check digits & R01 & Blocked before approval\\
+Chinese supplier without structured town & R03 (CBPR+) & Blocked; cleansing task\\
+Same invoice submitted twice & R04 & Second instance blocked\\
+Bank details changed yesterday by an approver & R09, SoD & Group Treasurer required; maker refused\\
+Name close to a watch-list entry & R08 & Compliance hold\\
+Beneficiary account closed at the bank & Bank, pain.002 & RJCT \code{AC04}; invoice reopened\\
+Beneficiary account unknown at the bank & Bank, pain.002 & RJCT \code{AC01}\\
+EUR payment exceeding the account balance & R07 warning, bank & RJCT \code{AM04}\\
+Statement sequence gap & Import check & Accepted with warning\\
+Statement balances that do not add up & Import check & Rejected; bank chased\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Of the 25 payments, three are blocked and one held by validation; 21 are approved. After funding and
+transmission the banks accept 18 — 16 for settlement today and two warehoused for future value dates — and
+reject three with the reason codes above. The straight-through rate of the run, measured as payments with no
+control finding, is 64\%; the planted problems are the reason it is not higher, which is the point.
+
+% ================================================================= 6
+\section{ISO 20022 payment files and bank status}\label{sec:iso}
+
+\subsection{Generating pain.001}
+Approved payments are grouped per bank into a \fmt{pain.001} message and, within it, into payment information
+blocks keyed by debit account, execution date, payroll flag and priority. Each block carries its own count and
+control sum, as does the group header. Category purpose codes (\code{SUPP}, \code{SALA}, \code{GOVT}) are set
+from flow codes, and cross-border transactions in version \code{.09} receive a UETR for SWIFT gpi tracking. An
+excerpt of a generated file, whitespace-condensed:
+
+\begin{lstlisting}[style=xml]
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+ <CstmrCdtTrfInitn>
+  <GrpHdr><MsgId>SPC-ALPH-20261210-001</MsgId><NbOfTxs>14</NbOfTxs>
+          <CtrlSum>9865665.50</CtrlSum> ...</GrpHdr>
+  <PmtInf><PmtInfId>SPC-ALPH-20261210-001-005</PmtInfId><PmtMtd>TRF</PmtMtd>
+   <NbOfTxs>1</NbOfTxs><CtrlSum>1250000.00</CtrlSum>
+   <ReqdExctnDt><Dt>2026-12-10</Dt></ReqdExctnDt>
+   <Dbtr><Nm>Specimen Contracting</Nm><PstlAdr><TwnNm>Riyadh</TwnNm><Ctry>SA</Ctry></PstlAdr></Dbtr>
+   <DbtrAcct><Id><IBAN>SA2991000000000000100102</IBAN></Id></DbtrAcct>
+   <DbtrAgt><FinInstnId><BICFI>ALPHSAR0</BICFI></FinInstnId></DbtrAgt><ChrgBr>SHAR</ChrgBr>
+   <CdtTrfTxInf>
+    <PmtId><InstrId>PAY-20261210-0017</InstrId><EndToEndId>EPC1500004717</EndToEndId>
+           <UETR>01f90559-9bf6-426d-8b05-b36cc756cf53</UETR></PmtId>
+    <PmtTpInf><CtgyPurp><Cd>SUPP</Cd></CtgyPurp></PmtTpInf>
+    <Amt><InstdAmt Ccy="USD">1250000.00</InstdAmt></Amt>
+    <CdtrAgt><FinInstnId><BICFI>ZBNKCNS0</BICFI></FinInstnId></CdtrAgt>
+    <Cdtr><Nm>Battery cell manufacturer (China)</Nm>
+     <PstlAdr><StrtNm>Test Street</StrtNm><BldgNb>88</BldgNb><PstCd>230088</PstCd>
+              <TwnNm>Hefei</TwnNm><Ctry>CN</Ctry></PstlAdr></Cdtr>
+    <CdtrAcct><Id><Othr><Id>6222000011112222</Id></Othr></Id></CdtrAcct>
+    <RmtInf><Ustrd>PI-HEC-2026-118</Ustrd></RmtInf>
+   </CdtTrfTxInf> ...
+\end{lstlisting}
+
+Banks do not all accept the same version. The generator produces \code{.001.03} for the two banks that still
+require it and \code{.001.09} for the others (Table~\ref{tab:versions}); the business logic does not change.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Differences between pain.001 versions handled by the generator.}
+\label{tab:versions}
+\begin{tabularx}{\textwidth}{@{}L{28mm}YY@{}}
+\toprule
+\textsf{Element} & \textsf{.001.03} & \textsf{.001.09}\\
+\midrule
+Execution date & \code{<ReqdExctnDt>2026-12-10</ReqdExctnDt>} & \code{<ReqdExctnDt><Dt>2026-12-10</Dt></ReqdExctnDt>}\\
+Agent identifier & \code{<BIC>} & \code{<BICFI>}\\
+Tracking & — & \code{<UETR>} in \code{PmtId}\\
+Address & Structured optional & Richer structure; CBPR+ requires \code{TwnNm} and \code{Ctry}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{A structural lint}
+Before transmission, every file passes a lint that makes explicit the rules an XSD and a bank's implementation
+guide would enforce: namespace and version; maximum lengths (\code{MsgId}, \code{EndToEndId} 35;
+\code{Nm}, \code{Ustrd} 140); group and block counts and control sums; execution-date shape for the version
+and not in the past; IBAN and BIC validity; amount and currency syntax; uniqueness of EndToEndIds and message
+IDs; and the CBPR+ address requirement for cross-border creditors. A deliberately corrupted file — one extra
+digit in \code{NbOfTxs} — is caught by test. In production the lint complements, and does not replace,
+validation against the official XSDs.
+
+\keyidea{Why the address rule matters now.}{From 14 November 2026, SWIFT CBPR+ payment messages must carry at
+least town and country in dedicated fields for all parties; fully unstructured addresses are rejected. For a
+corporate this is a master-data problem in the ERP, not a format problem — which is why R03 blocks at
+validation and the Format lab lists beneficiaries needing cleansing.}
+
+\subsection{MT101 for legacy channels}
+Where a bank's channel still expects MT, the same payments render as \fmt{MT101}. The writer transliterates to
+the SWIFT \emph{X} character set (Arabic and characters such as \code{\&} cannot travel in MT), wraps fields at
+35 characters and uses the comma decimal:
+
+\begin{lstlisting}[style=mt]
+{1:F01SPCMSAR0XXX0000000000}{2:I101BETASAR0XXXXN}{4:
+|:20:|SPC-BETA-2026001
+|:28D:|1/1
+|:50H:|/SA7392000000000000200101
+Specimen Contracting
+|:30:|261210
+|:21:|EPC1500004716
+|:32B:|SAR4812000,00
+|:57A:|BETASAR0
+|:59:|/SA9592000000000000009100
+|:70:|WPS-2026-12
+|:71A:|SHA
+-}
+\end{lstlisting}
+
+\subsection{Processing pain.002}
+The bank simulator returns a status report per file. Group status is \code{ACSP}, \code{ACCP}, \code{PART} or
+\code{RJCT}; each transaction carries its own status and, when rejected, an ISO reason code:
+
+\begin{lstlisting}[style=xml]
+<OrgnlGrpInfAndSts><OrgnlMsgId>SPC-ALPH-20261210-001</OrgnlMsgId>
+  <OrgnlMsgNmId>pain.001.001.09</OrgnlMsgNmId><GrpSts>PART</GrpSts></OrgnlGrpInfAndSts>
+<TxInfAndSts><OrgnlEndToEndId>EPC1500004706</OrgnlEndToEndId><TxSts>RJCT</TxSts>
+  <StsRsnInf><Rsn><Cd>AC04</Cd></Rsn><AddtlInf>Closed account number</AddtlInf></StsRsnInf>
+</TxInfAndSts>
+\end{lstlisting}
+
+Statuses are matched back to payments by EndToEndId and flow to the ERP, so that rejected invoices reopen.
+Duplicate message IDs return \code{DU01}; malformed files return \code{FF01}. Figure~\ref{fig:pay} shows the
+payment factory after the day has run.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/payments.jpg}
+\caption{Payment factory after transmission: executed, blocked and bank-rejected payments with their reason
+codes, risk scores and approvals.}
+\label{fig:pay}
+\end{figure}
+
+% ================================================================= 7
+\section{Reconciliation and accounting}\label{sec:recon}
+
+\subsection{A rule cascade}
+Reconciliation matches statement lines to expected items — payments sent, open receivables, deal legs — using
+the strongest available evidence first, and only falls back to weaker evidence when it is unambiguous
+(Figure~\ref{fig:cascade}). A rule matches only when exactly one candidate qualifies; ambiguity goes to a human.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[r/.style={box, text width=86mm, minimum height=7mm, align=left},
+                    c/.style={font=\sffamily\footnotesize\bfseries, text=navy}]
+  \node[r] (r1) {\textbf{R1} \; EndToEndId, account and amount};
+  \node[r, below=2.5mm of r1] (r2) {\textbf{R2} \; Reference found in remittance or narrative, and amount};
+  \node[r, below=2.5mm of r2] (r3) {\textbf{R3} \; Amount, date window and counterparty similarity};
+  \node[r, below=2.5mm of r3] (r4) {\textbf{R4} \; One receipt settling several invoices (subset sum)};
+  \node[r, below=2.5mm of r4] (r5) {\textbf{R5} \; Auto-post bank-originated items by flow code};
+  \node[r, below=2.5mm of r5, draw=warnred] (ex) {\textbf{Exception} \; queue with scored suggestions};
+  \foreach \n/\v in {r1/22, r2/9, r3/4, r4/1, r5/7, ex/3} \node[c, right=4mm of \n] {\v};
+  \node[c, above=1mm of r1.north east, anchor=south east, xshift=12mm, text=slate] {lines};
+\end{tikzpicture}
+\caption{Reconciliation cascade with line counts after the full day (46 lines, 93\% automatic).}
+\label{fig:cascade}
+\end{figure}
+
+Two banks in the scenario drop the EndToEndId, as many do. Their lines still reconcile, through invoice
+references (R2) or amount, date and counterparty (R3), which is why the cascade exists. On the prior-day
+statements, 25 of 28 lines reconcile automatically (89\%); after today's payments execute, 43 of 46 (93\%).
+
+\subsection{One-to-many as a bounded subset sum}
+A customer often pays several invoices with one transfer and no useful reference. Rule R4 searches open
+invoices of the same counterparty for a subset whose total equals the receipt:
+\begin{equation*}
+  \text{find } S \subseteq \mathcal{I}_c,\; 2 \le |S| \le 4,\quad \Bigl|\sum_{j\in S} x_j - a\Bigr| < 0.005 .
+\end{equation*}
+Bounding $|S|$ keeps the search tractable and the result explainable. In the scenario, a receipt of SAR
+2,760,500 from \emph{Renewables developer client} is matched to three invoices of 1,200,000, 950,000 and 610,500.
+
+\subsection{Exceptions}
+Three lines remain: a receipt from an unknown remitter, an unrecognised telecom direct debit, and a transfer to
+a name resembling a watch-list entry. The last is escalated rather than queued, because an unexplained debit
+to a sanctioned-looking counterparty is a control incident, not an accounting task. For each exception the
+application scores open items by amount and name similarity and lets an analyst match manually, which is
+recorded in the audit trail.
+
+\subsection{The GL interface}
+Every reconciled line produces a balanced journal for the ERP (Table~\ref{tab:journals}). Payments clear the
+outgoing-payments clearing account that the ERP debited when the payment run posted; receipts credit incoming
+clearing; bank-originated items post directly. The 43 journals of the run balance to the cent in transaction
+currency, a property asserted by test.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Journal rules of the GL interface.}
+\label{tab:journals}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textsf{Statement line} & \textsf{Debit} & \textsf{Credit}\\
+\midrule
+Payment executed & Outgoing clearing 119000 & Bank account GL\\
+Customer receipt & Bank account GL & Incoming clearing 118000\\
+Bank charge & Bank charges 681000 & Bank account GL\\
+Profit received & Bank account GL & Finance income 711000\\
+Sweep or own-account transfer & Bank / intercompany 150000 & Intercompany 150000 / bank\\
+FX settlement leg & Bank / FX clearing 119500 & FX clearing 119500 / bank\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/reconciliation.jpg}
+\caption{Reconciliation page: counts by rule, matched and auto-posted lines, and the exception queue.}
+\label{fig:recon}
+\end{figure}
+
+% ================================================================= 8
+\section{Liquidity forecasting and FX risk}\label{sec:risk}
+
+\subsection{A 13-week direct forecast}
+The forecast starts from today's group position (SAR 132.2 million) and adds weekly flows by bucket:
+probability-weighted customer milestones and a contract advance, supplier and subcontractor payments, payroll
+on the 27th, social insurance, VAT and zakat, debt service and equipment imports, with Saudi weeks starting on
+Sunday. Headroom is measured against a SAR 60 million buffer and a SAR 250 million undrawn facility. Two
+sliders stress the receipts. In the base case the lowest weekly closing is SAR 71.9 million and no week falls
+below the buffer; delaying receipts by four weeks with a 30\% haircut drives the low to SAR 13.6 million and
+puts eight weeks below the buffer, while headroom including the facility stays above SAR 200 million — the
+quantitative case for keeping the facility committed.
+
+Forecast quality is tracked, not assumed. For each bucket and week,
+\begin{equation}
+  A = 1 - \frac{|\,\text{actual} - \text{forecast}\,|}{|\,\text{actual}\,|},
+\end{equation}
+which over the last eight weeks gives 97\% for payroll and tax, 92\% for operating payments, 91\% for imports
+and 61\% for receipts. The receipt misses are delayed milestones — timing variances that sourcing milestone
+dates from project controls would reduce.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/forecast.jpg}
+\caption{13-week forecast with the minimum buffer, and the stress controls.}
+\label{fig:fc}
+\end{figure}
+
+\subsection{Forwards by interest-rate parity}
+A forward rate is not a forecast of the spot rate; it is the spot rate carried at the two currencies' money-market
+rates:
+\begin{equation}
+  F = S \times \frac{1 + r_q\,\frac{d}{B_q}}{1 + r_b\,\frac{d}{B_b}} ,
+\end{equation}
+with base $b$, quote $q$, $d$ days and day-count basis $B$ (360, or 365 for GBP). With illustrative EUR/USD
+spot 1.0800, USD 4.5\% and EUR 2.5\%, the 90-day forward is 1.08537, a premium of 53.7 points, because the
+higher-yielding USD trades at a forward discount. Because SAR and AED are pegged to the US dollar, USD and AED
+exposures of a Saudi group are exempt from the hedge policy; EUR, CNY and GBP are not.
+
+\subsection{Coverage against policy, and mark-to-market}
+Exposures by currency and month are compared with hedges maturing in that month and with policy ratios of 80\%
+(0–3 months), 50\% (3–6) and 25\% (6–12). The gap to policy is the actionable output: in the scenario, CNY
+equipment imports are largely unhedged — the January exposure of CNY 15 million has no cover against a policy
+amount of 12 million. Open deals, including wa'd-based Sharia-compliant forwards, are marked to market as
+\begin{equation*}
+  \text{MtM} = N\,(F_{\text{mkt}} - K) \,/\, (1 + r_{\text{sell}}\,d/360),
+\end{equation*}
+converted to SAR. One GBP forward has no matched bank confirmation; the page flags it, because confirmation
+matching is a core front-to-back-office control.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fx_risk.jpg}
+\caption{Forward calculator with the parity formula, and EUR exposure versus hedged and policy amounts.}
+\label{fig:fx}
+\end{figure}
+
+% ================================================================= 9
+\section{Controls, testing and delivery}\label{sec:controls}
+
+\subsection{The control framework}
+Table~\ref{tab:controls} lists the controls the hub enforces, how, and where the evidence lives. Every action
+— imports, validations, approvals and refusals, file generation, transmissions, statuses, book transfers and
+manual matches — is written to an audit trail with user, time and object.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Control matrix (condensed).}
+\label{tab:controls}
+\begin{tabularx}{\textwidth}{@{}l L{38mm} Y L{17mm}@{}}
+\toprule
+& \textsf{Control} & \textsf{Enforcement} & \textsf{Type}\\
+\midrule
+C01–02 & Statement completeness and integrity & Sequence, balance equation, currency, account master & Preventive\\
+C03–05 & Identifiers, CBPR+, duplicates & R01–R05; unique MsgId and EndToEndId & Preventive\\
+C06–07 & Screening and fraud & R08 hold; R09 explainable score & Preventive\\
+C08–09 & SoD and delegation of authority & Maker–checker; beneficiary-change maker excluded; tiers & Preventive\\
+C10 & File integrity & System-generated files, lint, control totals & Preventive\\
+C11–12 & Status follow-up, reconciliation & pain.002 tracking; cascade; clearing accounts & Detective\\
+C13 & Deal confirmation & Unconfirmed deals flagged before value date & Detective\\
+C14 & Audit trail & Every action logged & Detective\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tests as integration evidence}
+Sixteen automated tests run in under a second (\code{pytest -q}). They are the workbench's system integration
+tests, and each traces to a requirement (Table~\ref{tab:rtm}). Round-trip tests write a statement to MT940 and
+camt.053 and parse it back; the lifecycle test runs the whole day and asserts the exact set of bank reason
+codes, the auto-reconciliation rate and balanced journals.
+
+\begin{table}[htbp]
+\centering\tablefont
+\caption{Requirements traceability (excerpt).}
+\label{tab:rtm}
+\begin{tabularx}{\textwidth}{@{}L{24mm} Y >{\raggedright\arraybackslash\footnotesize}p{70mm}@{}}
+\toprule
+\textsf{ID} & \textsf{Requirement} & \textsf{Automated test}\\
+\midrule
+FR-STM-01/02 & Reject unbalanced statements; warn on sequence gaps & \code{test\_planted\_statement\_problems}\\
+FR-STM-03 & Parse MT940 and camt.053 into one model & \code{test\_mt940\_round\_trip}, \code{test\_camt053\_round\_trip}\\
+FR-PAY-01–03 & Block invalid IBANs, CBPR+ failures, duplicates & \code{test\_planted\_payment\_problems}\\
+FR-PAY-04/05 & Calendars and cut-offs & \code{test\_ksa\_weekend\_and\_usd\_calendar}, \code{test\_cutoff\_moves\_value\_date}\\
+FR-PAY-06 & SoD and approval tiers & \code{test\_segregation\_of\_duties}\\
+FR-PAY-07 & Structurally valid pain.001 & \code{test\_pain001\_lint\_passes\_and\_catches\_errors}\\
+FR-PAY-08, FR-REC-02 & pain.002 rejections; balanced journals & \code{test\_full\_lifecycle}\\
+FR-REC-01 & One receipt to several invoices & \code{test\_one\_to\_many\_receipt}\\
+FR-FX-01 & Interest-rate-parity forwards & \code{test\_forward\_interest\_rate\_parity}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{From demonstration to implementation}
+The workbench maps directly onto an implementation plan. Discovery produces the AS-IS of Table~\ref{tab:asis}
+and the referential data; design produces the flow codes, approval matrix, interface catalogue and mappings;
+build and bank onboarding replace the simulator with real connections; SIT and UAT reuse the scenarios of
+Table~\ref{tab:uat}; and hypercare tracks the KPIs the overview page reports — statement receipt, automatic
+reconciliation, straight-through processing and bank rejection rates.
+
+What would differ in production is equally clear. Files would be validated against official XSDs and each
+bank's implementation guide; channels would be secured with PGP, SSH keys, certificates and IP whitelisting;
+calendars would come from banks; screening would use a licensed list service; users would authenticate
+through the group's identity provider with multi-factor authentication; data would be hosted where Saudi
+data-residency requirements allow; and every interface would be monitored for missing and failed files.
+
+% ================================================================= 10
+\section{Conclusion}
+The workbench shows the techno-functional core of a TMS implementation as working software: formats parsed
+into one model and generated from it; controls that catch what banks would otherwise reject or what fraudsters
+would exploit; approvals that enforce segregation of duties; reconciliation that degrades gracefully when banks
+withhold references; accounting that balances; and forecasts and risk measures that turn data into decisions.
+Its value for an implementation lies less in any single feature than in the habit it demonstrates — every
+requirement traced to a design, every design to code, and every rule to a test.
+
+% ================================================================= APPENDICES
+\appendix
+\section{Interface catalogue}\label{app:if}
+\begin{table}[H]
+\centering\tablefont
+\begin{tabularx}{\textwidth}{@{}l L{22mm} L{30mm} L{38mm} Y@{}}
+\toprule
+\textsf{ID} & \textsf{Direction} & \textsf{Content} & \textsf{Format / channel} & \textsf{Key rules}\\
+\midrule
+IF-01 & ERP → TMS & AP payment run & pain.001 or CSV; SFTP / API & Control totals, idempotent file IDs\\
+IF-02 & TMS → bank & Payment instruction & pain.001 .03/.09; MT101 & Unique MsgId, CBPR+ address\\
+IF-03 & Bank → TMS & Payment status & pain.002 & Map reason codes; alert on large rejections\\
+IF-04 & Bank → TMS & Prior-day statement & camt.053; MT940 & Balance and sequence checks; by 07:30\\
+IF-05 & Bank → TMS & Intraday report & camt.052; MT942 & Position only, not booked\\
+IF-06 & TMS → ERP & Payment status & API / file & Reopen invoices on rejection\\
+IF-07 & TMS → ERP & GL journals & CSV / API & Balanced; entity and GL mapping\\
+IF-08 & ERP → TMS & Open AP/AR & CSV / API & Mapped to flow codes\\
+IF-09 & Provider → TMS & FX and rates & Feed & Single rate source and time\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Running the demonstration}
+\begin{lstlisting}[style=base]
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py          # opens the workbench
+pip install pytest && pytest -q   # 16 tests
+\end{lstlisting}
+To publish it, push the repository to GitHub and create an app on Streamlit Community Cloud with
+\code{app.py} as the entry point. This paper is also available inside the application, on the
+\emph{Technical white paper} page. The \emph{Run the day} button on the overview page executes the whole
+lifecycle; every page can also be stepped through manually, and any MT940, camt.053 or pain.001 file can be
+uploaded for parsing, validation or linting within the session.
+
+\end{document}

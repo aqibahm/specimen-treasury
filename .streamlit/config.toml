@@ -1,0 +1,104 @@
+# Visual system: ink-navy text, navy primary, sand as the single accent, cool mist surfaces.
+# Libertinus (the white paper's typeface) for headings, Source Sans for the interface, JetBrains Mono for messages.
+
+[theme]
+base = "light"
+primaryColor = "#1F4E79"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6F9"
+textColor = "#13263A"
+linkColor = "#1F4E79"
+linkUnderline = false
+borderColor = "#E3E8EE"
+showWidgetBorder = true
+baseRadius = "0.55rem"
+buttonRadius = "full"
+baseFontSize = 15
+font = "sans serif"
+headingFont = "Libertinus Serif, Georgia, serif"
+headingFontSizes = ["2.6rem", "2.0rem", "1.5rem", "1.22rem", "1.05rem", "0.95rem"]
+headingFontWeights = [400, 400, 600, 600, 600, 600]
+codeFont = "JetBrains Mono, monospace"
+codeFontSize = "0.82rem"
+codeBackgroundColor = "#F4F6F9"
+codeTextColor = "#1F4E79"
+metricValueFontSize = "2.05rem"
+metricValueFontWeight = 400
+dataframeBorderColor = "#E3E8EE"
+dataframeHeaderBackgroundColor = "#F4F6F9"
+dataframeHeaderTextColor = "#3E4C5C"
+blueColor = "#1F4E79"
+blueBackgroundColor = "#EEF3F8"
+blueTextColor = "#1F4E79"
+greenColor = "#2E7D5B"
+greenBackgroundColor = "#EAF4EF"
+greenTextColor = "#245F45"
+redColor = "#B4423C"
+redBackgroundColor = "#FAEDEC"
+redTextColor = "#8E2F2A"
+orangeColor = "#B7791F"
+orangeBackgroundColor = "#FBF3E4"
+orangeTextColor = "#7A5212"
+yellowColor = "#B7791F"
+yellowBackgroundColor = "#FBF3E4"
+yellowTextColor = "#7A5212"
+grayColor = "#5B6878"
+grayBackgroundColor = "#F4F6F9"
+grayTextColor = "#5B6878"
+chartCategoricalColors = ["#1F4E79", "#C8A96A", "#6E8FAE", "#2E7D5B", "#8A6D9E", "#B4423C", "#9AA6B2"]
+chartSequentialColors = ["#EEF3F8", "#D3E0EC", "#B4CADD", "#93B2CD", "#719ABD", "#5283AC", "#3A6C98", "#1F4E79", "#173C5E", "#102B44"]
+
+[[theme.fontFaces]]
+family = "Libertinus Serif"
+url = "app/static/fonts/libertinus-serif-regular.woff2"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Libertinus Serif"
+url = "app/static/fonts/libertinus-serif-semibold.woff2"
+weight = "600"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Libertinus Serif"
+url = "app/static/fonts/libertinus-serif-italic.woff2"
+weight = "400"
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Libertinus Display"
+url = "app/static/fonts/libertinus-display.woff2"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-regular.woff2"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-medium.woff2"
+weight = "500"
+style = "normal"
+
+[theme.sidebar]
+backgroundColor = "#13263A"
+secondaryBackgroundColor = "#1C3550"
+textColor = "#E6ECF2"
+primaryColor = "#C8A96A"
+borderColor = "#2A4561"
+linkColor = "#E6ECF2"
+codeBackgroundColor = "#1C3550"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
